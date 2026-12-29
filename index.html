@@ -79,6 +79,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .op{display:flex;gap:12px;align-items:center;text-align:left;touch-action:pan-y;border:2px solid var(--ink);border-radius:11px;background:#FFFCF2;padding:8px 12px;min-height:62px;line-height:1.25;font-size:14px}
 .op b{display:block;font:400 18px/1.15 var(--disp)}
 .go small{display:block;font:600 13px/1.2 var(--body);color:var(--soft);margin-top:2px}
+#bdia:disabled{background:var(--dim);color:var(--soft);box-shadow:none;border-style:dashed;border-color:var(--soft)}
 .elos{display:flex;justify-content:space-between;gap:8px;flex:none}
 .elos button{border:0;background:none;padding:10px 4px;font-weight:600;font-size:14px;text-decoration:underline;color:var(--soft)}
 .cap{display:flex;gap:14px;align-items:center}.cap canvas{position:static;width:84px;height:84px;flex:none;cursor:default}
@@ -590,11 +591,11 @@ function folha(miolo,botoes){ // o miolo rola, os botões ficam
 const liga=(id,f)=>{$(id).onclick=()=>{acorda();f()}};
 function folhaMenu(){
   if(g&&g.estado==='servindo')return;if(modo!=='menu')pausa=g.estado==='jogo'?modo:null;modo='menu';$('dia').hidden=true;const W=S.sem,anda=W&&!['perdeu','venceu'].includes(W.fase);
-  const D=S.copos>=3?diaHoje():null,r=D?Diario.TENT-D.tent.length:0; // o copo do dia aparece depois dos três primeiros copos
+  const D=S.copos>=3?diaHoje():null,r=D?Diario.TENT-D.tent.length:0,fc=3-S.copos; // o copo do dia abre depois dos três primeiros copos
   folha(`<h2>Quanto cabe num copo?</h2><p>Quanto mais alto, mais pontos. Se um item cair no balcão, você perde o copo.</p>
     <p class="band">${S.melhor?`Melhor semana: ${num(S.melhor)}. `:''}${S.rec?`Recorde do copo livre: ${num(S.rec)}.`:'Sete dias com meta, ou um copo atrás do outro.'}</p>`,`
     <button class="go" id="bsem">${anda?`Continuar: ${Semana.DIAS[W.dia].toLowerCase()}`:'Começar a semana'}</button>
-    ${D?`<button class="go claro" id="bdia">Copo do dia<small>${r?r===3?'três tentativas':r===2?'restam duas tentativas':'resta uma tentativa':`hoje: ${num(D.melhor)}`}</small></button>`:''}
+    ${D?`<button class="go claro" id="bdia">Copo do dia<small>${r?r===3?'três tentativas':r===2?'restam duas tentativas':'resta uma tentativa':`hoje: ${num(D.melhor)}`}</small></button>`:`<button class="go claro" id="bdia" disabled>Copo do dia<small>${fc===3?'abre depois de três copos':fc===2?'abre depois de mais dois copos':'abre depois de mais um copo'}</small></button>`}
     <button class="go claro" id="bliv">Copo livre</button>
     ${anda||S.hist.length?`<div class="elos">${S.hist.length?'<button id="bhis">Diário do quiosque</button>':''}${anda?'<button id="bnov">Recomeçar a semana</button>':''}</div>`:''}`);
   const volta=m=>{modo=m;pausa=null;$('folha').hidden=true;painel();dia();placar()}; // o copo pausado continua de onde estava
