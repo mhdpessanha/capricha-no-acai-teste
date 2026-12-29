@@ -1,6 +1,6 @@
 # Capricha no Açaí! · versão de teste
 
-Jogo de celular de empilhar complementos num copo de açaí e decidir a hora de parar, na mesma cidade do Olha a Pipoca! e do Sai um Completo!. Quanto mais alto, mais pontos; se um item cair no balcão, o copo está perdido. Sem relógio. Esta é a versão de teste **v0.3**.
+Jogo de celular de empilhar complementos num copo de açaí e decidir a hora de parar, na mesma cidade do Olha a Pipoca! e do Sai um Completo!. Quanto mais alto, mais pontos; se um item cair no balcão, o copo está perdido. Sem relógio. Esta é a versão de teste **v0.3.1**.
 
 Nesta versão:
 

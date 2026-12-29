@@ -500,7 +500,7 @@ function copoNovo(){
 function fala(t,s=2.4,r=false){if(!r&&fregues.tipo==='gaivota'&&!t.startsWith('Cruá'))t=sorte(FALA.gaivota);balao={t,s,r}}
 function painel(){
   const t=T[g.fila[0]];$('nome').textContent=t.nome;$('regra').textContent=S.copos<1&&!g.soltos?'Arraste na cena para mirar e solte.':g.regra==='crianca'&&!Sim.COLORIDO.has(g.fila[0])?SEMCOR[g.fila[0]]||'Não é colorido: vale 0. Serve de apoio.':t.regra;
-  icone($('f1'),g.fila[1]);icone($('f2'),g.fila[2]);
+  icone($('f1'),g.fila[1],idFila(1));icone($('f2'),g.fila[2],idFila(2));
 }
 const num=n=>n.toLocaleString('pt-BR');
 /* com o dedo na cena, o botão vira o lugar de cancelar: soltar fora da cena devolve o item ao pegador */
@@ -704,8 +704,10 @@ const PECA={
   camarao(c){c.beginPath();c.moveTo(-.38,-.36);c.quadraticCurveTo(.1,-.44,.42,-.36);c.quadraticCurveTo(.72,-.05,.42,.3);c.quadraticCurveTo(0,.52,-.48,.24);c.quadraticCurveTo(-.66,.06,-.52,-.08);c.quadraticCurveTo(-.3,.06,-.06,0);c.quadraticCurveTo(.12,-.1,-.06,-.18);c.quadraticCurveTo(-.3,-.2,-.38,-.36);tinta(c,'#FF8A5C');c.strokeStyle='#D9552B';c.lineWidth=.05;c.beginPath();for(const[x,y,a,b]of[[.05,.36,.04,.06],[.32,.28,.18,.02],[.55,.02,.24,-.1],[.42,-.3,.2,-.2]]){c.moveTo(x,y);c.lineTo(a,b)}c.stroke();c.fillStyle=INK;elip(c,-.36,.16,.05,.05);c.fill()},
   grao(c){poli(c,[[-.19,-.08],[0,-.16],[.19,-.06],[.13,.12],[-.12,.14]],.04);tinta(c,'#B9783A',.06)}
 };
-function peca(c,tipo){if(tipo==='granola'){for(const[x,y,r]of[[-.42,-.05,.3],[-.14,.14,1.4],[.14,-.1,2.2],[.4,.1,.8],[0,-.3,0]]){c.save();c.translate(x,y);c.rotate(r);PECA.grao(c);c.restore()}}else PECA[tipo](c)}
-function icone(el,tipo){const n=84;el.width=el.height=n;const c=el.getContext('2d'),z={biscoito:28,leite:42,waffle:40,sombrinha:46}[tipo]||54;c.translate(n/2,n/2);c.scale(z,-z);peca(c,tipo)}
+/* o id que o item k da fila vai ter ao cair: a cor da jujuba sai dele e já aparece na garra e no "Depois" */
+const idFila=k=>g.fila.slice(0,k).reduce((n,x)=>n+(x==='granola'?5:1),g.id+1);
+function peca(c,tipo,id=0){if(tipo==='granola'){for(const[x,y,r]of[[-.42,-.05,.3],[-.14,.14,1.4],[.14,-.1,2.2],[.4,.1,.8],[0,-.3,0]]){c.save();c.translate(x,y);c.rotate(r);PECA.grao(c);c.restore()}}else PECA[tipo](c,{id})}
+function icone(el,tipo,id){const n=84;el.width=el.height=n;const c=el.getContext('2d'),z={biscoito:28,leite:42,waffle:40,sombrinha:46}[tipo]||54;c.translate(n/2,n/2);c.scale(z,-z);peca(c,tipo,id)}
 
 function nuvem(x,y,s){x2.fillStyle='#FFFDF4';for(const[a,b,r]of[[-1.2,0,.7],[0,.35,1],[1.1,.05,.75]]){elip(x2,x+a*s,y-b*s,r*s,r*s*.75);x2.fill()}x2.fillRect(x-1.7*s,y,3.3*s,.5*s)}
 function fundo(t){
@@ -784,7 +786,7 @@ function pegador(){
   if(g.estado!=='jogo')return;const c=x2,y=Sim.alturaSolta(g),s=Math.min(1,mao.surge*4);
   if(mao.preso&&!mao.fora&&s>=1){c.save();c.strokeStyle='rgba(42,20,32,.35)';c.lineWidth=.06;c.setLineDash([.18,.22]);c.beginPath();c.moveTo(mao.x,y-.8);c.lineTo(mao.x,Math.max(C.sup,Sim.topo(g)));c.stroke();c.restore()}
   c.save();c.translate(mao.x,y+(mao.fora?.7:0));c.rotate(mao.ang);if(mao.fora)c.globalAlpha=.55;
-  c.save();c.scale(s,s);peca(c,g.fila[0]);c.restore();
+  c.save();c.scale(s,s);peca(c,g.fila[0],idFila(0));c.restore();
   // pinça de metal
   const ab=(['biscoito','waffle'].includes(g.fila[0])?.3:.5)+(1-s)*.25,ty=['biscoito','leite','waffle','po','castanha','sombrinha'].includes(g.fila[0])?.1:.25;
   for(const k of[-1,1]){c.beginPath();c.moveTo(0,3.1);c.quadraticCurveTo(k*(ab+.35),1.7,k*ab,ty);c.strokeStyle=INK;c.lineWidth=.3;c.lineCap='round';c.stroke();c.strokeStyle='#DCE6E8';c.lineWidth=.15;c.stroke()}
@@ -893,7 +895,7 @@ function laco(agora){
 new ResizeObserver(()=>{mede();if(g)camera(0,true)}).observe(cv.parentElement);
 mede();botaoSom();copoNovo();camera(0,true);folhaMenu();
 
-if(location.hash==='#teste')window.__teste={get g(){return g},Sim,mao,larga:x=>{mao.x=mao.alvo=x;mao.ang=0;mao.vx=0;larga()},S,Semana,segue,novo:o=>{g=Sim.novo(7,o);painel();dia();placar()},get modo(){return modo},folhaDia,folhaMenu,pinta:painel,Diario,Historia,salva};
+if(location.hash==='#teste')window.__teste={get g(){return g},Sim,mao,larga:x=>{mao.x=mao.alvo=x;mao.ang=0;mao.vx=0;larga()},S,Semana,segue,novo:o=>{g=Sim.novo(7,o);painel();dia();placar()},get modo(){return modo},folhaDia,folhaMenu,idFila,pinta:painel,Diario,Historia,salva};
 requestAnimationFrame(laco);
 }</script>
 </body>
