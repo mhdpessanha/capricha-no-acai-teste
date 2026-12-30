@@ -512,11 +512,11 @@ function painel(){
   icone($('f1'),g.fila[1],idFila(1));icone($('f2'),g.fila[2],idFila(2));
 }
 const num=n=>n.toLocaleString('pt-BR');
-/* com o dedo na cena, o botão vira o lugar de cancelar: soltar fora da cena devolve o item ao pegador */
+/* com o dedo na cena, o botão vira o lugar de cancelar: soltar em cima dele devolve o item ao pegador. Em qualquer outro lugar, soltar larga o item */
 function botao(){
   const b=$('serve'),cancela=mao.preso&&g.estado==='jogo'&&(mao.fora||tempo-mao.ini>.2);
   b.classList.toggle('cancela',cancela);b.classList.toggle('sobre',cancela&&mao.fora);
-  b.disabled=!cancela&&(!g.soltos||g.estado!=='jogo');b.textContent=cancela?(mao.fora?'Solte para cancelar':'Arraste até aqui para cancelar'):g.estado==='servindo'?'Esperando a pilha parar…':'Servir o copo';
+  b.disabled=!cancela&&(!g.soltos||g.estado!=='jogo');b.textContent=cancela?(mao.fora?'Solte para cancelar':'Arraste até aqui para cancelar'):g.estado==='servindo'?'Esperando a pilha parar...':'Servir o copo';
 }
 function placar(){
   const c=g.final||Sim.conta(g);$('pts').textContent=num(c.total);
@@ -578,7 +578,7 @@ const cv=$('c'),x2=cv.getContext('2d');let W=0,H=0,dpr=1;
 const mundoX=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left-W/2)/cam.z};
 const lim=x=>Math.max(-(W/2/cam.z-.9),Math.min(W/2/cam.z-.9,x));
 cv.addEventListener('pointerdown',e=>{acorda();if(g.estado!=='jogo')return;try{cv.setPointerCapture(e.pointerId)}catch(_){}mao.preso=true;mao.fora=false;mao.ini=tempo;mao.larga=false;mao.alvo=lim(mundoX(e));e.preventDefault()});
-cv.addEventListener('pointermove',e=>{if(!mao.preso)return;const r=cv.getBoundingClientRect(),f=e.clientY>r.bottom+4||e.clientY<r.top-4;
+cv.addEventListener('pointermove',e=>{if(!mao.preso)return;const r=$('serve').getBoundingClientRect(),f=e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6;
   if(f!==mao.fora){mao.fora=f;if(f)vibra(12);botao()}if(!f)mao.alvo=lim(mundoX(e))});
 cv.addEventListener('pointerup',()=>{if(mao.preso){mao.preso=false;mao.larga=!mao.fora;mao.fora=false;botao()}});
 cv.addEventListener('pointercancel',()=>{mao.preso=mao.fora=false;botao()});
