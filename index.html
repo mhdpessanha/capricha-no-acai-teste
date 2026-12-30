@@ -79,6 +79,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .op{display:flex;gap:12px;align-items:center;text-align:left;touch-action:pan-y;border:2px solid var(--ink);border-radius:11px;background:#FFFCF2;padding:8px 12px;min-height:62px;line-height:1.25;font-size:14px}
 .op b{display:block;font:400 18px/1.15 var(--disp)}
 .go small{display:block;font:600 13px/1.2 var(--body);color:var(--soft);margin-top:2px}
+.go:not(.claro) small{color:var(--kernel)}
+.painel.dica .fila{display:none}
+.meta.soma{flex-wrap:wrap;gap:0 8px}
 #bdia:disabled{background:var(--dim);color:var(--soft);box-shadow:none;border-style:dashed;border-color:var(--soft)}
 .elos{display:flex;justify-content:space-between;gap:8px;flex:none}
 .elos button{border:0;background:none;padding:10px 4px;font-weight:600;font-size:14px;text-decoration:underline;color:var(--soft)}
@@ -103,7 +106,7 @@ pre{margin:0;padding:10px 12px;border:2px dashed var(--soft);border-radius:10px;
   </header>
   <div class="palco">
   <div class="cena">
-    <canvas id="c" tabindex="0" aria-label="Copo de açaí. Arraste para mirar e solte para largar o complemento. No teclado: setas e espaço; Enter serve."></canvas>
+    <canvas id="c" tabindex="0" aria-label="Copo de açaí. Arraste para mirar e solte para largar o complemento. No teclado: setas para mirar, espaço para soltar e Enter para servir o copo."></canvas>
     <div class="placar" id="placar"><b id="pts">0</b><span id="mult">altura ×1</span></div>
     <div class="dia" id="dia" hidden><span id="dtxt"></span><div class="bar" id="dbar"><i></i></div><span id="dmeta"></span><em id="dreg"></em></div>
     <button id="menu">Menu</button>
@@ -113,14 +116,14 @@ pre{margin:0;padding:10px 12px;border:2px dashed var(--soft);border-radius:10px;
       <p class="agora"><b id="nome"></b><span id="regra"></span></p>
       <div class="fila" aria-hidden="true">Depois <canvas id="f1"></canvas><canvas id="f2"></canvas></div>
     </div>
-    <button class="go" id="serve" disabled>Tá bom!</button>
+    <button class="go" id="serve" disabled>Servir o copo</button>
   </section>
   <section class="painel fim" id="fim" hidden>
     <div class="linha" aria-live="polite">
       <p class="conta"><b id="ftit"></b><span id="fconta"></span></p>
       <p class="tot" id="ftot"></p>
     </div>
-    <button class="go" id="outro">Outro copo</button>
+    <button class="go" id="outro">Montar outro copo</button>
   </section>
   <section class="folha" id="folha" hidden><div class="carta" id="carta"></div></section>
   </div>
@@ -171,21 +174,21 @@ const Sim=(()=>{
   const P=planck,V=P.Vec2,DT=1/60;
   const COPO={base:1.75,boca:2.6,h:3.3,sup:2.9};      // meia largura embaixo e em cima, altura da borda, altura do açaí
   const TIPOS={
-    banana:{nome:'Banana',regra:'Vale 10. Rola.',pts:10,cor:'#F8DE7E'},
-    biscoito:{nome:'Biscoito',regra:'Vale 8. Reto, bom de base.',pts:8,cor:'#D9964A'},
-    pacoca:{nome:'Paçoca',regra:'Vale 5, +3 por item mais alto que ela.',pts:5,cor:'#C98F55'},
-    leite:{nome:'Leite condensado',regra:'Vale 4. Cola no que encostar.',pts:4,cor:'#FFF3D0'},
-    granola:{nome:'Granola',regra:'Vale 2 por grão. Se um grão cair, tudo bem.',pts:2,cor:'#A8672F'},
-    morango:{nome:'Morango',regra:'Vale 10. Se for o item mais alto, dobra o copo.',pts:10,cor:'#D8342B'},
+    banana:{nome:'Banana',regra:'Vale 10. Cuidado, ela rola.',pts:10,cor:'#F8DE7E'},
+    biscoito:{nome:'Biscoito',regra:'Vale 8. É reto, bom para fazer a base.',pts:8,cor:'#D9964A'},
+    pacoca:{nome:'Paçoca',regra:'Vale 5, mais 3 por item que ficar acima dela.',pts:5,cor:'#C98F55'},
+    leite:{nome:'Leite condensado',regra:'Vale 4. Gruda em tudo que encostar nele.',pts:4,cor:'#FFF3D0'},
+    granola:{nome:'Granola',regra:'Vale 2 por grão. Grão no balcão não perde o copo.',pts:2,cor:'#A8672F'},
+    morango:{nome:'Morango',regra:'Vale 10. Se for o item mais alto, o copo vale o dobro.',pts:10,cor:'#D8342B'},
     // daqui para baixo, só entram na bandeja escolhidos de manhã
     po:{nome:'Leite em pó',regra:'Vale 3. Dobra o valor de cada item encostado nele.',pts:3},
-    kiwi:{nome:'Kiwi',regra:'Vale 6, +4 por outro tipo de fruta. Açaí não conta.',pts:6},
+    kiwi:{nome:'Kiwi',regra:'Vale 6, mais 4 por outro tipo de fruta. Açaí não conta.',pts:6},
     manga:{nome:'Manga',regra:'Vale 8. Encostada em fruta, vale 20. Açaí não conta.',pts:8},
     castanha:{nome:'Castanha',regra:'Vale 4. Encostada no açaí, vale 20.',pts:4},
-    brigadeiro:{nome:'Brigadeiro',regra:'Vale 8. Encostado no leite condensado, vale 30. Rola.',pts:8},
-    waffle:{nome:'Waffle',regra:'Vale 5, +5 por item encostado nele.',pts:5},
-    jujuba:{nome:'Jujuba',regra:'Vale 6, +6 por outra jujuba no copo.',pts:6},
-    sombrinha:{nome:'Sombrinha',regra:'Vale 5. Se for o item mais alto, +1,5 na altura.',pts:5},
+    brigadeiro:{nome:'Brigadeiro',regra:'Vale 8, ou 30 encostado no leite condensado. Ele rola.',pts:8},
+    waffle:{nome:'Waffle',regra:'Vale 5, e mais 5 por item encostado nele.',pts:5},
+    jujuba:{nome:'Jujuba',regra:'Vale 6, e mais 6 por outra jujuba no copo.',pts:6},
+    sombrinha:{nome:'Sombrinha',regra:'Vale 5. Se for o item mais alto, soma 1,5 na altura.',pts:5},
     camarao:{nome:'Camarão',regra:'Vale 28. Encostado em fruta, vale 0. No açaí, pode.',pts:28}
   };
   const FRUTA=new Set(['banana','morango','kiwi','manga']),COLORIDO=new Set(['banana','morango','kiwi','manga','jujuba','sombrinha','camarao']);
@@ -372,7 +375,7 @@ const Diario=(()=>{
   const segue=(q,n)=>q&&q.n===n?q:{n,dias:q&&q.n===n-1?q.dias+1:1};
   function texto(D,q,url){
     const r=receita(D.n),nf=x=>x.toLocaleString('pt-BR'),d=q&&q.n===D.n?q.dias:1;
-    return[`Capricha no Açaí! Copo do dia nº ${D.n}${{crianca:' 🧒',gaivota:' 🐦'}[r.regra]||''}`,D.tent.map((x,i)=>`${i+1}ª ${x?nf(x):'💥'}`).join(' · '),D.torre,D.melhor?`Melhor: ${nf(D.melhor)}${d>1?`, ${d} dias seguidos`:''}`:'Hoje o balcão ganhou.',url].filter(Boolean).join('\n');
+    return[`Capricha no Açaí! Copo do dia nº ${D.n}${{crianca:' 🧒',gaivota:' 🐦'}[r.regra]||''}`,'Tentativas: '+D.tent.map(x=>x?nf(x):'💥').join(' · '),D.torre,D.melhor?`Meu melhor copo: ${nf(D.melhor)} pontos${d>1?` (${d} dias seguidos jogando)`:''}`:'Hoje caiu tudo no balcão.',url].filter(Boolean).join('\n');
   }
   const valido=D=>!!D&&Number.isInteger(D.n)&&Array.isArray(D.tent)&&D.tent.length<=TENT&&D.tent.every(x=>x===null||Number.isFinite(x))&&Number.isFinite(D.melhor)&&typeof D.torre==='string';
   return{TENT,num,receita,copo,vazio,torre,fecha,segue,texto,valido};
@@ -381,16 +384,16 @@ const Diario=(()=>{
 /* A história da Regina: um capítulo por manhã, na ordem, conforme o dia mais longe a que se chegou. Perder a semana não repete capítulo. */
 const Historia=(()=>{
   const CAP=[
-    {id:'valor',quem:'regina',t:'Um valor simbólico',p:['A Regina Estouro pediu demissão da MegaPloc por escrito, em três vias. Ofereceram a ela um valor simbólico e um boné. Ela recusou o boné.','O valor simbólico deu para alugar um quiosque de açaí na Praia do Farol e contratar você. Ela cuida da planilha. Você cuida do copo. O boné veio assim mesmo.']},
-    {id:'graos',quem:'regina',t:'Catorze grãos',p:['A planilha da Regina prevê catorze grãos de granola por copo. Ela contou. A coluna ao lado se chama “capricho” e está pintada de vermelho, com a observação “desperdício”.','Uma criança pediu o dela só com coisa colorida. A Regina procurou “alegria” na tabela de custos. Não tinha. Abriu uma linha.']},
-    {id:'taxa',quem:'gaivota',t:'Taxa de praia',p:['Uma gaivota pousou no balcão, escolheu o copo mais alto e foi embora com o morango. A Regina preencheu uma advertência. A gaivota assinou com o pé.','O prejuízo entrou na planilha como “taxa de praia”. A Regina já perdeu negociação antes, mas nunca para alguém que come peixe em pé.']},
-    {id:'imagina',quem:'neusa',t:'Imagina',p:['A Dona Neusa veio ver o mar, que fica exatamente atrás do quiosque. Pediu um açaí, olhou por cima, olhou de lado e disse “imagina”. Depois não disse mais nada.','A Regina passou a tarde procurando “imagina” no manual de atendimento. À noite, o limite de granola tinha subido para quinze.']},
-    {id:'envelope',quem:'regina',t:'Documento útil',p:['Chegou um envelope roxo. A MegaPloc quer a Regina de volta, com sala, placa na porta e o MegaAçaí, “cem por cento plano, empilha melhor no caminhão”.','Ela leu duas vezes, dobrou em quatro e calçou a mesa do quiosque, que balançava. “Documento útil”, disse.']},
-    {id:'planos',quem:'juvenal',t:'Quarenta e duas abas',p:['O Juvenal apareceu com um completo embrulhado e um plano de quarenta e uma páginas para o quiosque. A Regina respondeu com uma planilha de quarenta e duas abas. Ficaram amigos por vinte minutos, sem ninguém sorrir.','Na saída ele contou que a Dona Neusa tinha falado bem do açaí. A Regina quis saber as palavras exatas. “Ela disse ‘é’.” A Regina anotou a data.']},
-    {id:'coluna',quem:'regina',t:'A coluna vermelha',p:['Hoje a Regina chegou antes de você e montou um copo sozinha, para entender por que a pilha sobe. Pôs a granola, contada. Parou. Pôs um morango em cima e ficou olhando.','Quando você chegou, o copo tinha sumido e a gaivota estava de bom humor. Na planilha, a coluna “capricho” não estava mais vermelha. Estava sem cor, esperando.']},
-    {id:'nove',quem:'regina',fim:'perdeu',t:'Duas colheres',p:['A semana não fechou. A Regina somou tudo, olhou para o mar e disse que na MegaPloc isso daria uma reunião. Aqui deu um açaí, dividido em dois, com duas colheres.','“Segunda a gente abre às nove”, ela disse. É o mais perto de um abraço que consta no currículo dela.']},
-    {id:'hm',quem:'regina',fim:'venceu',t:'Capricho',p:['Sete dias, e o quiosque de pé. A Regina abriu a planilha e trocou a observação da coluna “capricho” de “desperdício” para “investimento”. Depois apagou a observação e deixou só o nome.','Então pediu um copo, o primeiro que ela paga. Comeu até o fim, raspou e disse “hm”. A Dona Neusa, que só estava olhando o mar, disse “é”. A gaivota levou o boné.']},
-    {id:'ata',quem:'juvenal',fim:'venceu',t:'A ata dos pombos',p:['Mais uma semana fechada. O Juvenal propôs, em guardanapo, uma reunião dos três carrinhos da cidade: a pipoca, o completo e o açaí. A Dona Neusa disse que não ia e chegou primeiro.','Ninguém combinou nada. A Regina levou um saquinho de granola e não contou os grãos. Os pombos fizeram a ata e comeram a ata.']}
+    {id:'valor',quem:'regina',t:'O quiosque da Regina',p:['A Regina Estouro foi diretora da MegaPloc, a maior rede de pipoca do país, até o dia em que cansou e pediu demissão. Saiu de lá com uma indenização pequena e um boné da empresa, que ela nem queria.','Com o dinheiro, alugou um quiosque de açaí na Praia do Farol e contratou você para montar os copos. Ela fica na ponta do balcão, de prancheta na mão, anotando tudo o que acontece. O seu trabalho é caprichar em cada copo sem deixar nada cair no balcão. Tem tudo pra dar certo.']},
+    {id:'graos',quem:'regina',t:'Catorze grãos',p:['A Regina trouxe da MegaPloc o costume de medir tudo. Na planilha dela, cada copo leva catorze grãos de granola, nem um a mais. O que passa disso vai para uma coluna vermelha chamada “capricho”, que para ela é só outro nome para desperdício.','Hoje uma criança chegou ao quiosque avisando que só come o que é colorido, como banana e morango. A Regina procurou onde anotar “alegria”, não achou e acabou criando uma linha nova só para isso.']},
+    {id:'taxa',quem:'gaivota',t:'Taxa de praia',p:['Uma gaivota pousou no balcão, pegou o morango que estava no alto de um copo e saiu voando. A Regina escreveu uma advertência por roubo, mas não tinha para quem entregar.','Como a gaivota vai voltar de qualquer jeito, a Regina passou a anotar o prejuízo como “taxa de praia”. Para você fica a dica: ela sempre leva o item mais alto do copo, e só não consegue levar o que está grudado no leite condensado.']},
+    {id:'imagina',quem:'neusa',t:'Imagina',p:['A Dona Neusa vendeu pipoca na cidade por trinta anos, e até hoje ninguém abre um carrinho ou quiosque sem que ela passe para dar uma olhada. Disse que tinha vindo só ver o mar, pediu um açaí, olhou bem para o copo e falou uma palavra só: “imagina”.','A Regina passou o resto da tarde tentando descobrir se aquilo era elogio ou bronca. Na dúvida, antes de ir embora ela subiu o limite de granola de catorze para quinze grãos por copo.']},
+    {id:'envelope',quem:'regina',t:'O envelope roxo',p:['Chegou ao quiosque um envelope roxo da MegaPloc. A empresa quer a Regina de volta, com sala só para ela, para cuidar de um produto novo: o MegaAçaí, que já vem montado e sem pilha nenhuma, porque copo baixo é mais fácil de levar no caminhão.','Ela leu a proposta duas vezes sem dizer nada. Depois dobrou o papel em quatro e pôs debaixo do pé da mesa do quiosque, que estava bamba. “Não aguentava mais essa mesa balançando”, disse, e voltou para a prancheta.']},
+    {id:'planos',quem:'juvenal',t:'O plano do Juvenal',p:['O Juvenal, dono da barraquinha de cachorro-quente da cidade, veio fazer uma visita. Trouxe um completo embrulhado de presente e um plano de quarenta e uma páginas para melhorar o quiosque, que ninguém tinha pedido. A Regina respondeu mostrando a planilha dela, de quarenta e duas abas, e os dois passaram vinte minutos comparando tabelas. Sem trocar um sorriso, viraram grandes amigos.','Na saída ele contou que a Dona Neusa tinha falado bem do açaí. A Regina quis saber as palavras exatas. “Ela disse: ‘é’.” A Regina segurou o choro e anotou a data.']},
+    {id:'coluna',quem:'regina',t:'A coluna vermelha',p:['Hoje a Regina chegou antes de você e resolveu montar um copo sozinha, para entender por que os fregueses pedem sempre mais um pouco. Colocou a granola, contando os grãos, pôs um morango em cima e ficou um bom tempo olhando para o copo.','Quando você chegou, o copo já não estava lá, e a gaivota parecia bem satisfeita no canto do balcão. Na planilha, a coluna “capricho” tinha deixado de ser vermelha.']},
+    {id:'nove',quem:'regina',fim:'perdeu',t:'Duas colheres',p:['Não deu para bater a meta, e a semana termina aqui. A Regina fez as contas, ficou um tempo olhando o mar e comentou que, na MegaPloc, um resultado desses virava uma reunião de três horas. No quiosque virou um açaí só, que vocês dividiram, cada um com a sua colher.','“Segunda a gente abre às nove e tenta de novo”, ela disse na hora de fechar. Para quem conhece a Regina, isso é quase um abraço.']},
+    {id:'hm',quem:'regina',fim:'venceu',t:'Capricho',p:['Você bateu a meta nos sete dias e completou a semana. A Regina abriu a planilha e, na coluna “capricho”, trocou a palavra “desperdício” por “investimento”. Pensou melhor, apagou isso também e deixou só o nome da coluna.','Então pediu um copo, o primeiro que ela paga. Comeu até o fim, raspou e disse “hm”. A Dona Neusa, que só estava olhando o mar, disse “é”. A gaivota levou o boné.']},
+    {id:'ata',quem:'juvenal',fim:'venceu',t:'A ata dos pombos',p:['Mais uma semana completa. Para comemorar, o Juvenal escreveu num guardanapo o convite para uma reunião dos três negócios de comida de rua da cidade: a pipoca, o cachorro-quente e o açaí. A Dona Neusa avisou que não ia e foi a primeira a chegar.','A pauta da reunião estava no mesmo guardanapo, mas ninguém quis ler. A Regina levou granola para todo mundo e, dessa vez, não contou os grãos. Os pombos comeram o que caiu no chão e depois comeram o guardanapo.']}
   ];
   const DIAS=7; // os sete primeiros são os das manhãs
   /* visto: ids já lidos; longe: dia mais longe (0 a 6); fim: null de manhã, 'perdeu' ou 'venceu' no fechamento */
@@ -408,7 +411,7 @@ const Historia=(()=>{
 const $=i=>document.getElementById(i),T=Sim.TIPOS,C=Sim.COPO,INK='#2A1420';
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CHAVE='capricha-v1';
-let S={rec:0,alt:0,copos:0,mudo:false,sem:null,melhor:0,fechou:0,modo:'livre',hist:[],longe:0,dia:null,seq:null};
+let S={rec:0,alt:0,copos:0,mudo:false,sem:null,melhor:0,fechou:0,modo:'livre',hist:[],longe:0,dia:null,seq:null,vento:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(CHAVE)||'{}'))}catch(e){}
 const salva=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(S))}catch(e){}};
 if(!Semana.valida(S.sem))S.sem=null;
@@ -417,14 +420,14 @@ if(S.fechou)S.longe=6;if(S.sem)S.longe=Math.max(S.longe,S.sem.dia);
 let pausa=null;
 let modo='menu'; // menu, livre, semana ou diario
 const sorte=a=>a[Math.random()*a.length|0];
-const SEMCOR={po:'Vale 0 aqui, mas dobra cada item encostado nele.',leite:'Vale 0 aqui, mas cola no que encostar.'};
+const SEMCOR={po:'Vale 0 para a criança, mas dobra o que encostar nele.',leite:'Vale 0 para a criança, mas gruda no que encostar.'};
 const caprichou=()=>S.hist.includes('hm'); // depois do fim da história a Regina muda um pouco
 const RFALA={
-  caiu:['Vou lançar como quebra.','O balcão não estava na planilha.','Isso era patrimônio.'],bom:['Dentro do padrão.','Aprovado, com ressalvas.','Vou arredondar para cima.'],
-  caiu2:['Acontece. Outro.','O balcão também merece.'],bom2:['Bonito. Tecnicamente.','Pode pôr mais um.','Isso não cabe em coluna nenhuma.']};
+  caiu:['Esse eu anoto como prejuízo.','Devagar, cada copo desses custa caro.','Esse não dá pra cobrar.'],bom:['Nada mal, continua assim.','Gostei, mas não conta pra ninguém.','Quanto deu esse mesmo?'],
+  caiu2:['Acontece, vamos pro próximo.','Tudo bem. Já derrubei uns também.'],bom2:['Ficou lindo esse aí.','O meu eu quero igual.','Esse eu não vou anotar, vou só olhar.']};
 const hojeN=()=>Diario.num(new Date());
 function diaHoje(){const n=hojeN();if(!S.dia||S.dia.n!==n)S.dia=Diario.vazio(n);return S.dia}
-const REGRA={comum:{n:'Freguês comum',r:'Sem frescura.'},crianca:{n:'Criança',r:'Colorido vale o triplo. O resto vale 0.'},gaivota:{n:'Gaivota',r:'A cada 4 itens, leva o mais alto. Colado no leite condensado, não leva.'}};
+const REGRA={comum:{n:'Freguês comum'},crianca:{n:'Criança',r:'Os itens coloridos valem o triplo e os outros valem 0.'},gaivota:{n:'Gaivota',r:'A cada 4 itens, ela leva o que estiver mais alto, menos se ele estiver grudado no leite condensado.'}};
 
 /* ---------- som: tudo sintetizado ---------- */
 let ac=null,mestre,mus,ruido;
@@ -476,15 +479,17 @@ function somToque(p,v){
 
 /* ---------- partida ---------- */
 const FALA={
-  chega:['Capricha!','Pode caprichar.','Hoje eu mereço.','Sem miséria, hein.','É para viagem. Longa.'],
-  mais:['Cabe mais um.','Isso. Mais.','Vai que dá.','Quem inventou o copo cheio parou cedo.'],
-  alto:['Isso já é um prédio.','Tem elevador?','Já dá para ver minha casa.','Pode parar. Ou não.'],
-  medo:['Ai.','Não respira.','Eu nem estou olhando.'],
-  pouco:['Só isso?','Era para mim ou para o passarinho?','Obrigado, eu acho.'],
-  bom:['Agora sim.','Isso é um açaí.','Caprichou!'],
-  otimo:['Vou chamar minha mãe para ver.','Não vou comer. Vou emoldurar.','Preciso de uma colher maior.'],
-  crianca:['Quero colorido!','Marrom não é sabor.','Tem azul?'],gaivota:['Cruá.','Cruá?','Cruá!'],
-  caiu:['Eu como do balcão mesmo.','Três segundos não contam.','Tinha sido lindo.','O pombo agradece.']
+  chega:['Capricha!','Pode pôr bastante coisa!','Hoje eu mereço.','Sem miséria, hein.','Quero o mais alto que der.'],
+  mais:['Cabe mais um aí, vai.','Pode pôr mais, tá pouco.','Vai que dá!','Mais alto, mais alto!'],
+  alto:['Como é que eu vou levar isso?','Como é que eu vou comer isso?','Lá de cima já dá pra ver minha casa.','Pode parar. Ou não.'],
+  medo:['Ai.','Não respira.','Não quero nem olhar.'],
+  pouco:['Só isso? Cabia mais.','Era para mim ou para o passarinho?','Obrigado, eu acho.'],
+  bom:['Aí sim, hein!','Isso é que é açaí!','Caprichou!'],
+  otimo:['Vou chamar minha mãe para ver.','Dá até dó de comer.','Vou precisar de uma colher maior.'],
+  crianca:['Quero tudo colorido!','Marrom não é sabor.','Tem azul?'],gaivota:['Cruá.','Cruá?','Cruá!'],
+  caiu:['Tudo bem, eu como do balcão.','Regra dos cinco segundos!','Poxa, tava tão bonito…','Os pombos vão adorar.'],
+  // só a criança diz: uma enquanto a pilha sobe, outra quando recebe o copo
+  criancaAlto:'Já tá mais alto que eu?',criancaBom:'Deixa eu mostrar pra minha mãe!'
 };
 const PELE=['#F2C9A0','#D9A06B','#B97A4B','#8A5A3B','#F6D7B8','#6B4630'],CAM=['#C92F25','#0F6B74','#3F5BA9','#7A4E9E','#2E8B57','#E07A9A','#E8843C'],CAB=['#2A1420','#4A2C1A','#7A4A22','#C9A24B','#8C8C8C'];
 let g,fregues,mao,cam,faz,balao,gaiv,flut,fimT,mostra,recBatido,ultMedo;
@@ -500,7 +505,10 @@ function copoNovo(){
 }
 function fala(t,s=2.4,r=false){if(!r&&fregues.tipo==='gaivota'&&!t.startsWith('Cruá'))t=sorte(FALA.gaivota);balao={t,s,r}}
 function painel(){
-  const t=T[g.fila[0]];$('nome').textContent=t.nome;$('regra').textContent=S.copos<1&&!g.soltos?'Arraste na cena para mirar e solte.':g.regra==='crianca'&&!Sim.COLORIDO.has(g.fila[0])?SEMCOR[g.fila[0]]||'Não é colorido: vale 0. Serve de apoio.':t.regra;
+  // duas dicas que aparecem uma vez só, no lugar da regra do item: servir (primeiro copo da vida) e vento (primeira pilha alta)
+  const t=T[g.fila[0]],dica=S.copos<1&&g.soltos===1?'Quando achar que está bom, sirva o copo. Os pontos só valem depois de servir.':g.dicaV===g.soltos?'Quanto mais alto você empilha, mais o vento empurra o pegador.':'';
+  $('jogo').classList.toggle('dica',!!dica);
+  $('nome').textContent=t.nome;$('regra').textContent=dica||(S.copos<1&&!g.soltos?'Arraste o dedo para mirar e solte para o item cair.':g.regra==='crianca'&&!Sim.COLORIDO.has(g.fila[0])?SEMCOR[g.fila[0]]||'Não tem cor e vale 0, mas serve de apoio.':t.regra);
   icone($('f1'),g.fila[1],idFila(1));icone($('f2'),g.fila[2],idFila(2));
 }
 const num=n=>n.toLocaleString('pt-BR');
@@ -508,45 +516,47 @@ const num=n=>n.toLocaleString('pt-BR');
 function botao(){
   const b=$('serve'),cancela=mao.preso&&g.estado==='jogo'&&(mao.fora||tempo-mao.ini>.2);
   b.classList.toggle('cancela',cancela);b.classList.toggle('sobre',cancela&&mao.fora);
-  b.disabled=!cancela&&(!g.soltos||g.estado!=='jogo');b.textContent=cancela?(mao.fora?'Solte: o item não cai':'Traga o dedo aqui para cancelar'):g.estado==='servindo'?'Segura…':'Tá bom!';
+  b.disabled=!cancela&&(!g.soltos||g.estado!=='jogo');b.textContent=cancela?(mao.fora?'Solte para cancelar':'Arraste até aqui para cancelar'):g.estado==='servindo'?'Esperando a pilha parar…':'Servir o copo';
 }
 function placar(){
   const c=g.final||Sim.conta(g);$('pts').textContent=num(c.total);
-  $('mult').textContent=`${num(c.pontos)} × altura ${num(c.mult)}`+(c.dobro?'\n× 2 do morango':'');$('placar').classList.toggle('dobro',c.dobro);
-  botao();$('rec').textContent=num(modo==='semana'?S.melhor:modo==='diario'&&S.dia?S.dia.melhor:S.rec);$('recn').textContent=modo==='diario'?'Hoje':'Recorde';
+  const conta=q=>`${num(c.pontos)} pts${q}× ${num(c.mult)} de altura`+(c.dobro?'\n× 2 do morango':'');$('mult').textContent=conta(' ');$('placar').classList.toggle('dobro',c.dobro);
+  if(!$('dia').hidden&&$('placar').getBoundingClientRect().right>$('dia').getBoundingClientRect().left-4)$('mult').textContent=conta('\n'); // conta larga demais: quebra antes do ×
+  botao();$('rec').textContent=num(modo==='semana'?S.melhor:modo==='diario'&&S.dia?S.dia.melhor:S.rec);$('recn').textContent=modo==='diario'?'Melhor hoje':'Recorde';
   if(modo==='semana'&&!g.final)barra(g.estado==='caiu'?0:c.total);
   if(g.estado!=='caiu'&&g.parado>4)valores();
 }
 /* quando o valor de um item muda (caiu, ganhou vizinho, virou base), o ganho sobe em cima dele */
 function valores(){for(const p of g.pecas){if(p.chao||p.forma==='grao'||p.val===undefined)continue;const d=p.val-(p.mostrado||0);if(!d&&(p.val||p.mostrado!==undefined))continue;p.mostrado=p.val;const q=p.b.getPosition();flut.push({x:q.x,y:q.y+.3,t:1.3,s:p.val?(d>0?'+':'−')+Math.abs(d):'0',ruim:d<=0})}}
-function barra(extra=0){const W=S.sem,m=Semana.meta(W),v=Semana.soma(W)+extra;$('dbar').firstElementChild.style.width=Math.min(100,100*v/m)+'%';$('dbar').classList.toggle('ok',v>=m);$('dmeta').textContent=`${num(v)} de ${num(m)}`}
+function barra(extra=0){const W=S.sem,m=Semana.meta(W),v=Semana.soma(W)+extra;$('dbar').firstElementChild.style.width=Math.min(100,100*v/m)+'%';$('dbar').classList.toggle('ok',v>=m);$('dmeta').textContent=`Meta: ${num(v)} de ${num(m)}`}
 function dia(){
   const w=modo==='semana',h=modo==='diario';$('dia').hidden=!w&&!h;if(!w&&!h)return;
-  $('dbar').hidden=$('dmeta').hidden=!w;$('dtxt').textContent=w?`${Semana.DIAS[S.sem.dia]}, copo ${S.sem.copos.length+1} de 3`:`Copo do dia, ${S.dia.tent.length+(g.contou?0:1)}ª de 3`;$('dreg').hidden=g.regra==='comum';
-  $('dreg').textContent=g.regra==='crianca'?'Colorido ×3, resto 0':g.regra==='gaivota'?(g.gai.vem?'Lá vem ela!':g.gai.falta===1?'Ataca no próximo item':`Ataca em ${g.gai.falta} itens`):'';if(w)barra();
+  $('dbar').hidden=$('dmeta').hidden=!w;$('dtxt').textContent=w?`${Semana.DIAS[S.sem.dia]}, copo ${S.sem.copos.length+1} de 3`:`Tentativa ${S.dia.tent.length+(g.contou?0:1)} de 3`;$('dreg').hidden=g.regra==='comum';
+  $('dreg').textContent=g.regra==='crianca'?'Colorido ×3, resto 0':g.regra==='gaivota'?(g.gai.vem?'Lá vem ela!':g.gai.falta===1?'Ataca no próximo item':`Gaivota em ${g.gai.falta} itens`):'';if(w)barra();
 }
 function larga(){
   if(g.estado!=='jogo'||g.espera>0)return;
   const t=Sim.solta(g,mao.x,mao.ang,mao.vx*.35);if(!t)return;
+  if(!S.vento&&Sim.topo(g)>=6.75){S.vento=true;g.dicaV=g.soltos} // o pegador já balança de um jeito que dá para notar
   mao.surge=0;tom(420,.09,'sine',.07,0,240);painel();
   if(modo==='diario'&&!g.contou&&S.dia.n===g.diaN){g.contou=true;S.dia.tent.push(null);salva()} // a tentativa conta no primeiro item
-  dia();if(t==='granola'){g.graos=(g.graos||0)+5;if(g.graos===15)return fala(caprichou()?'Nem contei.':S.hist.includes('imagina')?'Quinze grãos. Está no limite.':'Quinze grãos. O padrão é catorze.',3.5,true)}
-  const n=g.soltos;if(n===5||n===7)fala(sorte(FALA.mais));else if(n>=9&&n%3===0)fala(sorte(FALA.alto));
+  dia();if(t==='granola'){g.graos=(g.graos||0)+5;if(g.graos===15)return fala(caprichou()?'Ué, você ainda tá contando?':S.hist.includes('imagina')?'Quinze grãos de granola. Tá no limite.':'Quinze grãos? O combinado era catorze.',3.5,true)}
+  const n=g.soltos;if(n===7&&fregues.tipo==='crianca')fala(FALA.criancaAlto);else if(n===5||n===7)fala(sorte(FALA.mais));else if(n>=9&&n%3===0)fala(sorte(FALA.alto));
 }
 function serve(){acorda();if(Sim.serve(g)){fala('…',2);placar()}}
 function acaba(venceu){
   S.copos++;const c=g.final||ultima;fimT=.001;
   if(venceu){
     const novo=modo==='livre'&&c.total>S.rec;if(novo)S.rec=c.total;S.alt=Math.max(S.alt,c.altura);
-    $('ftit').textContent=novo&&S.copos>1?'Recorde novo!':'Servido!';
-    $('fconta').textContent=`${num(c.pontos)} pontos × ${num(c.mult)} de altura${c.dobro?' × 2 do morango':''}`;
-    const hm=c.total>=1200;if(hm)fala('Hm.',99,true);else if(c.total>=90&&Math.random()<.35)fala(sorte(caprichou()?RFALA.bom2:RFALA.bom),99,true);else fala(sorte(c.total<90?FALA.pouco:c.total<380?FALA.bom:FALA.otimo),99);
+    $('ftit').textContent=novo&&S.copos>1?'Novo recorde!':'Servido!';
+    $('fconta').textContent=`${num(c.pontos)} pts × ${num(c.mult)} pela altura${c.dobro?' × 2 pelo morango':''}`;
+    const hm=c.total>=1200;if(hm)fala('Hm.',99,true);else if(c.total>=90&&Math.random()<.35)fala(sorte(caprichou()?RFALA.bom2:RFALA.bom),99,true);else fala(c.total>=90&&fregues.tipo==='crianca'&&Math.random()<.5?FALA.criancaBom:sorte(c.total<90?FALA.pouco:c.total<380?FALA.bom:FALA.otimo),99);
     fregues.cara=c.total<90?'tanto':'feliz';fregues.pulo=1;
     const k=Math.min(12,3+c.itens);for(let i=0;i<k;i++)tom(hz(ESC[i]),.16,'triangle',.13,i*.055);
     if(novo&&S.copos>1){[72,76,79,84].forEach((n,i)=>tom(hz(n),.35,'square',.05,k*.055+i*.09));confete(60)}else confete(14);
     vibra([20,40,20]);
   }else{
-    $('ftit').textContent='Caiu no balcão!';$('fconta').textContent=c.total?`Ia valer ${num(c.total)}. Copo perdido.`:'Copo perdido.';
+    $('ftit').textContent='Caiu no balcão!';$('fconta').textContent=c.total?`Ia valer ${num(c.total)}, mas copo que cai vale 0.`:'Copo que cai vale 0.';
     if(Math.random()<.35)fala(sorte(caprichou()?RFALA.caiu2:RFALA.caiu),99,true);else fala(sorte(FALA.caiu),99);fregues.cara='susto';cam.treme=calmo?0:1;
     tom(300,.5,'sawtooth',.1,0,70);chia(.35,.35,500);tom(90,.3,'sine',.35,.02,40);vibra(90);
   }
@@ -556,7 +566,7 @@ function acaba(venceu){
   }else if(modo==='diario'){
     if(g.contou&&S.dia.n===g.diaN){const antes=S.dia.melhor;Diario.fecha(S.dia,venceu?c.total:0,Diario.torre(g));S.seq=Diario.segue(S.seq,g.diaN);if(venceu&&antes&&c.total>antes)$('ftit').textContent='Melhor de hoje!'}
     const r=Diario.TENT-S.dia.tent.length;$('outro').textContent=r>0?`Tentar de novo (${r===1?'última':'restam '+r})`:'Ver resultado';
-  }else $('outro').textContent='Outro copo';
+  }else $('outro').textContent='Montar outro copo';
   salva();$('ftot').textContent='0';$('ftot').dataset.v=venceu?c.total:0;
   $('jogo').hidden=true;$('fim').hidden=false;$('outro').disabled=true;setTimeout(()=>{$('outro').disabled=false},450);placar();if(!venceu)$('pts').textContent='0';
 }
@@ -592,18 +602,18 @@ const liga=(id,f)=>{$(id).onclick=()=>{acorda();f()}};
 function folhaMenu(){
   if(g&&g.estado==='servindo')return;if(modo!=='menu')pausa=g.estado==='jogo'?modo:null;modo='menu';$('dia').hidden=true;const W=S.sem,anda=W&&!['perdeu','venceu'].includes(W.fase);
   const D=S.copos>=3?diaHoje():null,r=D?Diario.TENT-D.tent.length:0,fc=3-S.copos; // o copo do dia abre depois dos três primeiros copos
-  folha(`<h2>Quanto cabe num copo?</h2><p>Quanto mais alto, mais pontos. Se um item cair no balcão, você perde o copo.</p>
-    <p class="band">${S.melhor?`Melhor semana: ${num(S.melhor)}. `:''}${S.rec?`Recorde do copo livre: ${num(S.rec)}.`:'Sete dias com meta, ou um copo atrás do outro.'}</p>`,`
-    <button class="go" id="bsem">${anda?`Continuar: ${Semana.DIAS[W.dia].toLowerCase()}`:'Começar a semana'}</button>
-    ${D?`<button class="go claro" id="bdia">Copo do dia<small>${r?r===3?'três tentativas':r===2?'restam duas tentativas':'resta uma tentativa':`hoje: ${num(D.melhor)}`}</small></button>`:`<button class="go claro" id="bdia" disabled>Copo do dia<small>${fc===3?'abre depois de três copos':fc===2?'abre depois de mais dois copos':'abre depois de mais um copo'}</small></button>`}
-    <button class="go claro" id="bliv">Copo livre</button>
+  folha(`<h2>Quanto cabe num copo?</h2><p>Empilhe os complementos no copo de açaí. Quanto mais alta a pilha, mais pontos. Só não deixe nada cair no balcão, senão você perde o copo.</p>
+    ${S.melhor||S.rec?`<p class="band">${S.melhor?`Melhor semana: ${num(S.melhor)}. `:''}${S.rec?`Recorde do copo livre: ${num(S.rec)}.`:''}</p>`:''}`,`
+    <button class="go" id="bsem">${anda?`Continuar: ${Semana.DIAS[W.dia].toLowerCase()}`:'Começar a semana<small>Sete dias, três copos por dia, uma meta por dia</small>'}</button>
+    ${D?`<button class="go claro" id="bdia">Copo do dia<small>${r?r===3?'3 tentativas':r===2?'Restam 2 tentativas':'Resta 1 tentativa':`Melhor de hoje: ${num(D.melhor)} pts`}</small></button>`:`<button class="go claro" id="bdia" disabled>Copo do dia<small>${fc===3?'Jogue 3 copos para liberar':fc===2?'Jogue mais 2 copos':'Jogue mais 1 copo'}</small></button>`}
+    <button class="go claro" id="bliv">Copo livre<small>Sem meta, só para bater o seu recorde</small></button>
     ${anda||S.hist.length?`<div class="elos">${S.hist.length?'<button id="bhis">Diário do quiosque</button>':''}${anda?'<button id="bnov">Recomeçar a semana</button>':''}</div>`:''}`);
   const volta=m=>{modo=m;pausa=null;$('folha').hidden=true;painel();dia();placar()}; // o copo pausado continua de onde estava
   liga('bsem',()=>{if(pausa==='semana')return volta('semana');if(!anda)S.sem=novaSemana();segue()});
   liga('bliv',()=>{if(pausa==='livre')return volta('livre');modo='livre';copoNovo()});
   if(D)liga('bdia',()=>{if(pausa==='diario'&&g.diaN===diaHoje().n)return volta('diario');folhaDiario()});
   if(S.hist.length)liga('bhis',folhaHist);
-  if(anda){let certeza=false;liga('bnov',()=>{if(!certeza){certeza=true;$('bnov').textContent='Toque de novo para apagar';return}S.sem=novaSemana();segue()})}
+  if(anda){let certeza=false;liga('bnov',()=>{if(!certeza){certeza=true;$('bnov').textContent='Toque de novo para apagar a semana';return}S.sem=novaSemana();segue()})}
 }
 const novaSemana=()=>Semana.nova(Math.random()*2**31|0);
 function segue(){modo='semana';pausa=null;salva();const f=S.sem.fase;if(f==='manha')folhaManha();else if(f==='copo')copoNovo();else folhaDia()}
@@ -626,22 +636,22 @@ function folhaManha(){
   const W=S.sem;S.longe=Math.max(S.longe,W.dia);
   conta(null,()=>{
   const fs=[...new Set(Semana.FREG[W.dia])].filter(f=>f!=='comum'),qtd=f=>Semana.FREG[W.dia].filter(x=>x===f).length;let sel=null;
-  folha(`<h2>${Semana.DIAS[W.dia]}</h2><p class="meta"><b>${num(Semana.meta(W))}</b> pontos em três copos</p>
-    ${fs.length?`<ul class="gente">${lista(fs.map(f=>regraLi(f,qtd(f))))}</ul>`:W.dia?'':'<p>Bateu a meta, vem a terça. Não bateu, a semana acaba.</p>'}
-    ${W.oferta?`<p>Escolha um complemento novo. Ele aparece nos copos até domingo.</p><div class="ops">${W.oferta.map(x=>`<button class="op" data-e="${x}" id="op-${x}" aria-pressed="false"><canvas data-i="${x}"></canvas><span><b>${T[x].nome}</b>${T[x].regra}</span></button>`).join('')}</div>`:''}`,
-    `<button class="go" id="abre"${W.oferta?' disabled':''}>Abrir o quiosque</button>`);
-  for(const b of $('carta').querySelectorAll('.op'))b.onclick=()=>{acorda();sel=b.dataset.e;tom(520,.08,'triangle',.12);for(const o of $('carta').querySelectorAll('.op'))o.setAttribute('aria-pressed',o===b);$('abre').disabled=false};
+  folha(`<h2>${Semana.DIAS[W.dia]}</h2><p class="meta soma"><span>Some</span><b>${num(Semana.meta(W))}</b><span>pontos nos 3 copos de hoje.</span></p>
+    ${fs.length?`<ul class="gente">${lista(fs.map(f=>regraLi(f,qtd(f))))}</ul>`:W.dia?'':'<p>Bateu a meta de hoje? Amanhã tem outra. Se a soma dos 3 copos ficar abaixo da meta, a semana acaba e você recomeça na segunda.</p>'}
+    ${W.oferta?`<p>Escolha um complemento novo para a bandeja. Ele passa a aparecer nos seus copos até domingo.</p><div class="ops">${W.oferta.map(x=>`<button class="op" data-e="${x}" id="op-${x}" aria-pressed="false"><canvas data-i="${x}"></canvas><span><b>${T[x].nome}</b>${T[x].regra}</span></button>`).join('')}</div>`:''}`,
+    `<button class="go" id="abre"${W.oferta?' disabled>Escolha um complemento':'>Abrir o quiosque'}</button>`);
+  for(const b of $('carta').querySelectorAll('.op'))b.onclick=()=>{acorda();sel=b.dataset.e;tom(520,.08,'triangle',.12);for(const o of $('carta').querySelectorAll('.op'))o.setAttribute('aria-pressed',o===b);$('abre').disabled=false;$('abre').textContent='Abrir o quiosque'};
   liga('abre',()=>{if(W.oferta&&!Semana.escolhe(W,sel))return;if(Semana.abre(W)){salva();copoNovo()}});
   });
 }
 /* o recado da Regina no fechamento */
 function recado(W,soma,m){
-  const q=W.copos.filter(x=>!x).length,c=caprichou();
-  if(W.fase==='perdeu')return c?`Faltaram ${num(m-soma)}. O mar continua aí.`:`Faltaram ${num(m-soma)}. Eu contei duas vezes.`;
+  const q=W.copos.filter(x=>!x).length,c=caprichou(),f=m-soma,falta=f===1?'Faltou 1 ponto':`Faltaram ${num(f)} pontos`;
+  if(W.fase==='perdeu')return c?`${falta} para a meta. Não esquenta, segunda a gente tenta de novo.`:`${falta}. Eu contei duas vezes.`;
   if(q===2)return'Dois copos no balcão e a meta batida. Não vou perguntar.';
-  if(soma>=m*2)return c?'O dobro da meta. Eu nem conferi.':'O dobro da meta. Vou conferir a balança.';
-  if(q===1)return'Um copo no balcão e a meta batida. A planilha não sabe onde pôr isso.';
-  return(c?['Bonito dia. Anota aí.','Meta batida. Sobrou capricho.']:['Dentro do previsto. Quase gostei.','Meta batida. Pode respirar.','Os números fecharam. Eu também vou.'])[W.dia%(c?2:3)];
+  if(soma>=m*2)return c?'O dobro da meta! Dessa vez eu nem precisei conferir.':'Você fez o dobro da meta de hoje. Vou conferir a conta de novo, porque nem eu acreditei.';
+  if(q===1)return'Um copo caiu, mas os outros dois deram conta da meta. Ufa.';
+  return(c?['Bonito dia.','Meta batida. Sobrou capricho.']:['Dentro do previsto. Quase gostei.','Meta batida. Pode respirar.','As contas deram certo. Pode ir, que eu fecho o quiosque.'])[W.dia%(c?2:3)];
 }
 function folhaDia(){
   const W=S.sem;if(W.fase==='perdeu'||W.fase==='venceu')conta(W.fase,fechaDia);else fechaDia();
@@ -649,24 +659,25 @@ function folhaDia(){
 function fechaDia(){
   const W=S.sem,d=Semana.DIAS[W.dia],soma=Semana.soma(W),m=Semana.meta(W),v=W.fase==='venceu',p=W.fase==='perdeu';
   const cop=`<ul class="gente">${lista(W.copos.map((n,i)=>({f:Semana.FREG[W.dia][i],t:n?REGRA[Semana.FREG[W.dia][i]].n:'Caiu no balcão',v:num(n)})))}</ul>`;
-  folha(`<h2>${v?'Semana fechada!':p?`A semana parou ${W.dia>4?'no':'na'} ${d.toLowerCase()}`:`${d} fechada`.replace(/(o) fechada/,'$1 fechado')}</h2>
-    <p class="meta"><b>${num(soma)}</b> de ${num(m)}</p>${cop}
+  folha(`<h2>${v?'Você completou a semana!':p?'Fim da semana':`${d}: meta batida!`}</h2>${p?`<p>Faltou atingir a meta de ${d.toLowerCase()}.</p>`:''}
+    <p class="meta"><b>${num(soma)}</b> de ${num(m)} pontos</p>${cop}
     <p class="recado"><canvas data-f="regina"></canvas><span>“${recado(W,soma,m)}”</span></p>
-    <p>Total da semana: <b>${num(W.total)}</b>${W.total===S.melhor?', o seu melhor':''}.</p>
-    ${W.escolhas.length&&(p||v)?`<p class="band">Seus complementos: ${W.escolhas.map(x=>`<canvas data-i="${x}"></canvas>`).join('')}</p>`:''}`,
-    `<button class="go" id="prox">${p||v?'Nova semana':'Dormir'}</button>${p||v?'<button class="go claro" id="volta">Menu</button>':''}`);
+    ${p?'<p>A semana acaba quando um dia não bate a meta. Dá para começar outra agora.</p>':''}
+    <p>Total da semana: <b>${num(W.total)}</b> pontos${W.total===S.melhor?', o seu melhor até agora':''}.</p>
+    ${W.escolhas.length&&(p||v)?`<p class="band">Complementos que você escolheu: ${W.escolhas.map(x=>`<canvas data-i="${x}"></canvas>`).join('')}</p>`:''}`,
+    `<button class="go" id="prox">${p||v?'Começar outra semana':'Dormir'}</button>${p||v?'<button class="go claro" id="volta">Menu</button>':''}`);
   if(v){confete(90);[60,64,67,72,76,79,84].forEach((n,i)=>tom(hz(n),.3,'triangle',.14,i*.09))}else if(p)tom(260,.5,'triangle',.12,0,120);
   liga('prox',()=>{if(p||v)S.sem=novaSemana();else Semana.dorme(W);segue()});if(p||v)liga('volta',folhaMenu);
 }
 function folhaDiario(){
   const D=diaHoje(),r=Diario.receita(D.n),falta=Diario.TENT-D.tent.length,q=S.seq&&S.seq.n===D.n?S.seq.dias:0;
-  const tent=D.tent.length?`<ul class="gente">${D.tent.map((x,i)=>`<li><span>${i+1}ª tentativa${x===0?': caiu no balcão':x===null?': não terminou':''}</span><span class="v">${num(x||0)}</span></li>`).join('')}</ul>`:'';
+  const tent=D.tent.length?`<ul class="gente">${D.tent.map((x,i)=>`<li><span>${i+1}ª tentativa${x===0?': caiu no balcão':x===null?' interrompida':''}</span><span class="v">${num(x||0)}</span></li>`).join('')}</ul>`:'';
   // só o site tem endereço que outra pessoa consegue abrir
   const url=/github\.io$/.test(location.hostname)?location.origin+location.pathname:'',txt=D.tent.length?Diario.texto(D,S.seq,url):'';
-  folha(falta?`<h2>Copo do dia nº ${D.n}</h2><p>A mesma sequência para todo mundo, só hoje. Três tentativas, vale a melhor.</p>${tent}
+  folha(falta?`<h2>Copo do dia nº ${D.n}</h2><p>Hoje todo mundo recebe os mesmos itens, na mesma ordem. Você tem três tentativas e só a melhor conta.</p>${tent}
     ${r.regra==='comum'?'':`<ul class="gente">${lista([regraLi(r.regra)])}</ul>`}
-    <p>Hoje aparecem também:</p><ul class="gente">${r.extras.map(x=>`<li><canvas data-i="${x}"></canvas><span><b>${T[x].nome}.</b> ${T[x].regra}</span></li>`).join('')}</ul>`
-   :`<h2>Copo do dia nº ${D.n}</h2><p class="meta"><b>${num(D.melhor)}</b> foi o seu melhor</p>${tent}<p>${q>1?`${q} dias seguidos. `:''}Amanhã tem outro.</p><pre id="txt">${txt}</pre>`,
+    <p>Complementos extras de hoje</p><ul class="gente">${r.extras.map(x=>`<li><canvas data-i="${x}"></canvas><span><b>${T[x].nome}.</b> ${T[x].regra}</span></li>`).join('')}</ul>`
+   :`<h2>Copo do dia nº ${D.n}</h2><p class="meta"><span>Melhor de hoje:</span><b>${num(D.melhor)}</b><span>pts</span></p>${tent}<p>${q>1?`Você jogou ${q} dias seguidos. `:''}Amanhã tem um copo novo.</p><pre id="txt">${txt}</pre>`,
    (falta?`<button class="go" id="vai">${D.tent.length?falta===1?'Última tentativa':'Tentar de novo':'Começar'}</button>`:'')+(txt&&!falta?'<button class="go" id="copia">Copiar resultado</button>':'')+'<button class="go claro" id="volta">Menu</button>');
   if(falta)liga('vai',()=>{modo='diario';copoNovo()});else liga('copia',()=>copia(txt));
   liga('volta',folhaMenu);
@@ -710,6 +721,11 @@ const idFila=k=>g.fila.slice(0,k).reduce((n,x)=>n+(x==='granola'?5:1),g.id+1);
 function peca(c,tipo,id=0){if(tipo==='granola'){for(const[x,y,r]of[[-.42,-.05,.3],[-.14,.14,1.4],[.14,-.1,2.2],[.4,.1,.8],[0,-.3,0]]){c.save();c.translate(x,y);c.rotate(r);PECA.grao(c);c.restore()}}else PECA[tipo](c,{id})}
 function icone(el,tipo,id){const n=84;el.width=el.height=n;const c=el.getContext('2d'),z={biscoito:28,leite:42,waffle:40,sombrinha:46}[tipo]||54;c.translate(n/2,n/2);c.scale(z,-z);peca(c,tipo,id)}
 
+/* o farol da praia: base em (0,0), y para baixo, 3,7 de altura. Aparece no fundo e no rótulo do copo */
+function farol(c,l=.08){
+  poli(c,[[-.42,0],[.42,0],[.28,-2.7],[-.28,-2.7]],.03);tinta(c,'#FFF6DF',l);c.fillStyle='#C92F25';for(const y of[-.55,-1.45,-2.3]){c.beginPath();const w=.38+y*.045;c.moveTo(-w,y+.4);c.lineTo(w,y+.4);c.lineTo(w-.03,y);c.lineTo(-w+.03,y);c.fill()}
+  poli(c,[[-.24,-2.7],[.24,-2.7],[.24,-3.25],[-.24,-3.25]],.03);tinta(c,'#F7C531',l);poli(c,[[-.36,-3.25],[.36,-3.25],[0,-3.7]],.03);tinta(c,'#C92F25',l);
+}
 function nuvem(x,y,s){x2.fillStyle='#FFFDF4';for(const[a,b,r]of[[-1.2,0,.7],[0,.35,1],[1.1,.05,.75]]){elip(x2,x+a*s,y-b*s,r*s,r*s*.75);x2.fill()}x2.fillRect(x-1.7*s,y,3.3*s,.5*s)}
 function fundo(t){
   const z=cam.z,b=H-1.25*z+cam.y*z*.45,alto=Math.min(1,cam.y/22); // o fundo anda mais devagar que o copo
@@ -724,8 +740,7 @@ function fundo(t){
   // morro e farol
   x2.fillStyle='#4C8F6A';x2.beginPath();x2.moveTo(0,m-.9*u);x2.quadraticCurveTo(1.8*u,m-1.7*u,3.9*u,m+.05*u);x2.lineTo(0,m+.05*u);x2.fill();x2.strokeStyle=INK;x2.lineWidth=.08*u;x2.stroke();
   x2.save();x2.translate(1.55*u,m-1.1*u);x2.scale(u,u);
-  poli(x2,[[-.42,0],[.42,0],[.28,-2.7],[-.28,-2.7]],.03);tinta(x2,'#FFF6DF',.08);x2.fillStyle='#C92F25';for(const y of[-.55,-1.45,-2.3]){x2.beginPath();const w=.38+y*.045;x2.moveTo(-w,y+.4);x2.lineTo(w,y+.4);x2.lineTo(w-.03,y);x2.lineTo(-w+.03,y);x2.fill()}
-  poli(x2,[[-.24,-2.7],[.24,-2.7],[.24,-3.25],[-.24,-3.25]],.03);tinta(x2,'#F7C531',.08);poli(x2,[[-.36,-3.25],[.36,-3.25],[0,-3.7]],.03);tinta(x2,'#C92F25',.08);x2.restore();
+  farol(x2);x2.restore();
   // areia e guarda-sol
   const a=b-2.1*u;x2.fillStyle='#FFFDF4';x2.beginPath();x2.moveTo(0,a);for(let i=0;i<=12;i++)x2.lineTo(i*u,a+Math.sin(i*1.1+t*.8)*.12*u);x2.lineTo(W,H);x2.lineTo(0,H);x2.fill();
   x2.fillStyle='#F2D594';x2.beginPath();x2.moveTo(0,a+.25*u);for(let i=0;i<=12;i++)x2.lineTo(i*u,a+.28*u+Math.sin(i*1.1+t*.8-.5)*.1*u);x2.lineTo(W,H*2);x2.lineTo(0,H*2);x2.fill();
@@ -775,8 +790,12 @@ function copo(){
   c.save();c.clip();c.fillStyle='#7B3260';c.beginPath();c.moveTo(-a,C.sup+1);c.lineTo(-a+1,C.sup+1);c.lineTo(-b+.75,0);c.lineTo(-b-.6,0);c.fill();
   c.fillStyle='#44152F';c.beginPath();c.moveTo(a,C.sup);c.lineTo(a-.6,C.sup);c.lineTo(b-.45,0);c.lineTo(b+1,0);c.fill();
   c.fillStyle='#8E4272';c.fillRect(-a,C.sup-.16,a*2,.2);c.restore();
-  // rótulo
-  c.save();c.translate(0,1.45);elip(c,0,0,.92,.72);tinta(c,'#FFF6DF',.09);c.scale(1,-1);c.fillStyle='#5B2146';c.font=".62px 'Bagel Fat One',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillText('açaí',0,.03);c.restore();
+  // rótulo: a marca do quiosque, Açaí do Farol, com o farol da praia. O conjunto (farol + nome) fica centrado no copo
+  c.save();c.translate(0,1.45);poli(c,[[-1.42,-.6],[1.42,-.6],[1.42,.6],[-1.42,.6]],.3);tinta(c,'#FFF6DF',.09);
+  c.scale(1,-1);c.fillStyle='#5B2146';c.textAlign='left';c.textBaseline='alphabetic';
+  c.font=".56px 'Bagel Fat One',sans-serif";const wn=c.measureText('Farol').width,x0=-(.3+.14+wn)/2;
+  c.save();c.translate(x0+.15,.47);c.scale(.25,.25);farol(c,.2);c.restore();
+  c.fillStyle='#5B2146';c.fillText('Farol',x0+.44,.4);c.font="700 .23px 'Instrument Sans',sans-serif";c.fillText('AÇAÍ DO',x0+.46,-.12);c.restore();
 }
 function borda(){const c=x2,a=C.boca;for(const s of[-1,1]){c.beginPath();c.moveTo(s*(a-.13),C.sup-.3);c.lineTo(s*(a-.08),C.h);c.lineTo(s*(a+.05),C.h);c.lineTo(s*a,C.sup-.3);c.closePath();tinta(c,'#EAF7F4',.07)}}
 function balcao(){
@@ -826,7 +845,7 @@ function reginaDes(t){
 }
 function linhaRec(){
   if(S.alt<1.5)return;const y=C.sup+S.alt,c=x2,w=W/cam.z/2;c.save();c.strokeStyle='#C92F25';c.lineWidth=.07;c.setLineDash([.3,.25]);c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke();
-  c.scale(1,-1);c.fillStyle='#C92F25';c.font="600 .42px 'Instrument Sans',sans-serif";c.textAlign='right';c.fillText('seu mais alto',w-.2,-y-.15);c.restore();
+  c.scale(1,-1);c.fillStyle='#C92F25';c.font="600 .42px 'Instrument Sans',sans-serif";c.textAlign='right';c.fillText('seu copo mais alto',w-.2,-y-.15);c.restore();
 }
 function balaoDes(){
   if(!balao||!balao.t||fregues.entra<.7)return;const z=cam.z,fs=Math.max(13,Math.min(16,W*.038));x2.font=`600 ${fs}px 'Instrument Sans',sans-serif`;
@@ -871,7 +890,7 @@ function quadroSim(){
     if(e.t==='toque'){somToque(e.p,e.v);e.p.amassa=1}
     else if(e.t==='gaivota'){fala('Cruá!',2);tom(1100,.16,'sawtooth',.05,0,700);tom(1200,.2,'sawtooth',.05,.2,650);dia()}
     else if(e.t==='levou'){gaiv.leva=e.p.forma;gaiv.t=1;tom(700,.2,'square',.05,0,1300);vibra(30);dia();if(!calmo)for(let i=0;i<5;i++)faz.push({x:e.x+(Math.random()-.5),y:e.y,vx:(Math.random()-.5)*3,vy:2+Math.random()*2,r:0,c:'#FFFDF4',s:1})}
-    else if(e.t==='colado'){gaiv.leva=null;gaiv.t=1;flut.push({x:e.x,y:e.y+.5,t:1.6,s:'Colado!'});tom(180,.25,'square',.06,0,120);dia()}
+    else if(e.t==='colado'){gaiv.leva=null;gaiv.t=1;flut.push({x:e.x,y:e.y+.5,t:1.6,s:'Está grudado!'});tom(180,.25,'square',.06,0,120);dia()}
     else if(e.t==='errou'){gaiv.leva=null;gaiv.t=1;dia()}
     else if(e.t==='cola')tom(260,.12,'sine',.1,0,520);
     else if(e.t==='chao'&&e.p.forma==='grao')chia(.03,.05,5000);
@@ -896,7 +915,7 @@ function laco(agora){
 new ResizeObserver(()=>{mede();if(g)camera(0,true)}).observe(cv.parentElement);
 mede();botaoSom();copoNovo();camera(0,true);folhaMenu();
 
-if(location.hash==='#teste')window.__teste={get g(){return g},Sim,mao,larga:x=>{mao.x=mao.alvo=x;mao.ang=0;mao.vx=0;larga()},S,Semana,segue,novo:o=>{g=Sim.novo(7,o);painel();dia();placar()},get modo(){return modo},folhaDia,folhaMenu,idFila,pinta:painel,Diario,Historia,salva};
+if(location.hash==='#teste')window.__teste={get g(){return g},Sim,mao,larga:x=>{mao.x=mao.alvo=x;mao.ang=0;mao.vx=0;larga()},S,Semana,segue,novo:o=>{g=Sim.novo(7,o);painel();dia();placar()},get modo(){return modo},folhaDia,folhaMenu,idFila,pinta:painel,Diario,Historia,salva,FALA,RFALA,SEMCOR};
 requestAnimationFrame(laco);
 }</script>
 </body>
